@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>向いてる勉強法診断</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: linear-gradient(135deg, #6C5CE7, #74b9ff);
+  }
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px 24px;
+    max-width: 440px;
+    width: 100%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 12px;
+    color: #2d2d2d;
+    text-align: center;
+  }
+  p.lead {
+    color: #555;
+    line-height: 1.6;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .progress {
+    font-size: 0.85rem;
+    color: #888;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .progress-bar-track {
+    width: 100%;
+    height: 6px;
+    background: #eceaf9;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: #6C5CE7;
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+  .question-text {
+    font-size: 1.1rem;
+    color: #2d2d2d;
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+  .choice-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    margin: 8px 0;
+    border: 2px solid #e0e0f0;
+    border-radius: 12px;
+    background: #fafaff;
+    font-size: 1rem;
+    color: #333;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .choice-btn:hover,
+  .choice-btn:active,
+  .choice-btn.selected {
+    background: #eef0ff;
+    border-color: #6C5CE7;
+  }
+  .back-btn {
+    display: block;
+    margin: 0 0 14px;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: #6C5CE7;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .primary-btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 999px;
+    background: #6C5CE7;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .primary-btn:hover,
+  .primary-btn:active {
+    background: #5a4bd1;
+  }
+  .result-title {
+    font-size: 1.3rem;
+    color: #6C5CE7;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .result-desc {
+    color: #444;
+    line-height: 1.7;
+    margin-bottom: 20px;
+    white-space: pre-line;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- スタート画面 -->
+  <div id="start-screen">
+    <h1>向いてる勉強法診断</h1>
+    <p class="lead">全部で5つの質問に答えると、あなたに向いている勉強法のタイプが分かります。</p>
+    <button class="primary-btn" id="start-btn">はじめる</button>
+  </div>
+
+  <!-- 質問画面 -->
+  <div id="question-screen" class="hidden">
+    <div class="progress" id="progress-text"></div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="progress-bar-fill"></div>
+    </div>
+    <button class="back-btn hidden" id="back-btn">← 前の質問に戻る</button>
+    <div class="question-text" id="question-text"></div>
+    <div id="choices"></div>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="result-screen" class="hidden">
+    <div class="result-title" id="result-title"></div>
+    <div class="result-desc" id="result-desc"></div>
+    <button class="primary-btn" id="retry-btn">もう一度診断する</button>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var questions = [
+    {
+      text: "新しい単語や知識を覚えるとき、一番しっくりくるのは？",
+      choices: [
+        { text: "音声で聞いて覚える", type: "audio" },
+        { text: "図や写真とセットで覚える", type: "visual" },
+        { text: "声に出したり書いたりして覚える", type: "kinesthetic" },
+        { text: "単語帳などで何度も繰り返す", type: "repetition" },
+        { text: "誰かに説明しながら覚える", type: "social" }
+      ]
+    },
+    {
+      text: "テスト前日、時間が足りない！最後に頼るのは？",
+      choices: [
+        { text: "授業の録音や解説動画をもう一度聞く", type: "audio" },
+        { text: "まとめノートや図解を見返す", type: "visual" },
+        { text: "ノートに書きながら要点を確認する", type: "kinesthetic" },
+        { text: "同じ問題を何度も繰り返し解く", type: "repetition" },
+        { text: "友達と問題を出し合う", type: "social" }
+      ]
+    },
+    {
+      text: "集中して勉強したいとき、理想の環境は？",
+      choices: [
+        { text: "ラジオや音楽・ポッドキャストをかけながら", type: "audio" },
+        { text: "壁に貼った図や表を眺めながら", type: "visual" },
+        { text: "ノートに書きまくりながら", type: "kinesthetic" },
+        { text: "同じ作業を淡々と繰り返しながら", type: "repetition" },
+        { text: "友達や家族と一緒の空間で", type: "social" }
+      ]
+    },
+    {
+      text: "授業中、一番頭に入ってくる説明の仕方は？",
+      choices: [
+        { text: "先生が口頭で丁寧に説明してくれる", type: "audio" },
+        { text: "板書やスライドの図解が多い", type: "visual" },
+        { text: "実際に手を動かす実習や実験がある", type: "kinesthetic" },
+        { text: "練習問題をたくさん解かせてくれる", type: "repetition" },
+        { text: "グループワークやディスカッションがある", type: "social" }
+      ]
+    },
+    {
+      text: "苦手な分野を克服したいとき、まず試すのは？",
+      choices: [
+        { text: "解説動画や音声教材を探す", type: "audio" },
+        { text: "図解入りの参考書を探す", type: "visual" },
+        { text: "実際に自分の手でまとめノートを作る", type: "kinesthetic" },
+        { text: "同じ問題を何度も繰り返し解いて慣れる", type: "repetition" },
+        { text: "友達や先生に教えてもらう", type: "social" }
+      ]
+    }
+  ];
+
+  var results = {
+    audio: {
+      title: "耳から学ぶ 音声派",
+      desc: "音声・会話から情報を吸収するのが得意なタイプ。\nおすすめの勉強法：授業を録音して繰り返し聞く／声に出して音読する／解説動画やポッドキャストを活用する。"
+    },
+    visual: {
+      title: "見て覚える 視覚派",
+      desc: "図・色・映像で情報を整理すると覚えやすいタイプ。\nおすすめの勉強法：マインドマップを作る／色分けノートを使う／図解の多い参考書を選ぶ。"
+    },
+    kinesthetic: {
+      title: "手を動かす 実践派",
+      desc: "実際に書いたり作ったり、体を動かすことで記憶に残るタイプ。\nおすすめの勉強法：ノートに何度も書き出す／自分でフラッシュカードを作る／実験や実習で体験する。"
+    },
+    repetition: {
+      title: "コツコツ反復 継続派",
+      desc: "同じことを繰り返すことで着実に身につけるタイプ。\nおすすめの勉強法：問題集を何周もする／毎日同じ時間に少しずつ勉強する習慣をつくる。"
+    },
+    social: {
+      title: "人と学ぶ 対話派",
+      desc: "人に説明したり、一緒に考えたりすることで理解が深まるタイプ。\nおすすめの勉強法：友達と教え合う／勉強会やグループ学習に参加する。"
+    }
+  };
+
+  var currentQuestion = 0;
+  var answers = [];
+  var shuffledChoicesCache = [];
+
+  var startScreen = document.getElementById("start-screen");
+  var questionScreen = document.getElementById("question-screen");
+  var resultScreen = document.getElementById("result-screen");
+  var progressText = document.getElementById("progress-text");
+  var progressBarFill = document.getElementById("progress-bar-fill");
+  var backBtn = document.getElementById("back-btn");
+  var questionText = document.getElementById("question-text");
+  var choicesEl = document.getElementById("choices");
+  var resultTitle = document.getElementById("result-title");
+  var resultDesc = document.getElementById("result-desc");
+
+  function shuffledCopy(array) {
+    var copy = array.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function showQuestion() {
+    var q = questions[currentQuestion];
+    progressText.textContent = "質問 " + (currentQuestion + 1) + " / " + questions.length;
+    progressBarFill.style.width = ((currentQuestion + 1) / questions.length * 100) + "%";
+    backBtn.classList.toggle("hidden", currentQuestion === 0);
+    questionText.textContent = q.text;
+    choicesEl.innerHTML = "";
+
+    if (!shuffledChoicesCache[currentQuestion]) {
+      shuffledChoicesCache[currentQuestion] = shuffledCopy(q.choices);
+    }
+    var previousAnswer = answers[currentQuestion];
+
+    shuffledChoicesCache[currentQuestion].forEach(function (choice) {
+      var btn = document.createElement("button");
+      btn.className = "choice-btn";
+      if (choice.type === previousAnswer) {
+        btn.classList.add("selected");
+      }
+      btn.textContent = choice.text;
+      btn.addEventListener("click", function () {
+        answers[currentQuestion] = choice.type;
+        currentQuestion += 1;
+        if (currentQuestion < questions.length) {
+          showQuestion();
+        } else {
+          showResult();
+        }
+      });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function showResult() {
+    var scores = { audio: 0, visual: 0, kinesthetic: 0, repetition: 0, social: 0 };
+    answers.forEach(function (type) {
+      scores[type] += 1;
+    });
+    var bestScore = -1;
+    Object.keys(scores).forEach(function (type) {
+      if (scores[type] > bestScore) {
+        bestScore = scores[type];
+      }
+    });
+    var topTypes = Object.keys(scores).filter(function (type) {
+      return scores[type] === bestScore;
+    });
+    var bestType = topTypes[Math.floor(Math.random() * topTypes.length)];
+    var result = results[bestType];
+    resultTitle.textContent = result.title;
+    resultDesc.textContent = result.desc;
+    questionScreen.classList.add("hidden");
+    resultScreen.classList.remove("hidden");
+  }
+
+  function reset() {
+    currentQuestion = 0;
+    answers = [];
+    shuffledChoicesCache = [];
+    resultScreen.classList.add("hidden");
+    startScreen.classList.remove("hidden");
+  }
+
+  document.getElementById("start-btn").addEventListener("click", function () {
+    startScreen.classList.add("hidden");
+    questionScreen.classList.remove("hidden");
+    showQuestion();
+  });
+
+  document.getElementById("retry-btn").addEventListener("click", reset);
+
+  backBtn.addEventListener("click", function () {
+    if (currentQuestion > 0) {
+      currentQuestion -= 1;
+      showQuestion();
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
